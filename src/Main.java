@@ -97,13 +97,13 @@ public class Main extends Application {
         questionLayout.setPadding(new Insets(20));
 
         Label welcomeLabel = new Label("Welcome! ID: " + userId + " (" + profession + ")");
-        Label q1Label = new Label("Question 1 (Town/City):");
+        Label q1Label = new Label("Question 1: What (town/city) did you spend most of your youth in?");
         TextField q1Field = new TextField();
 
-        Label q2Label = new Label("Question 2 (Favourite Movie):");
+        Label q2Label = new Label("Question 2: What is your favourite movie?");
         TextField q2Field = new TextField();
 
-        Label q3Label = new Label("Question 3 (Name):");
+        Label q3Label = new Label("Question 3: What is your pet's name?");
         TextField q3Field = new TextField();
 
         Button verifyBtn = new Button("Verify Answers");
