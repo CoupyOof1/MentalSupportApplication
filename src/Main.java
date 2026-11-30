@@ -4,7 +4,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.*;
@@ -80,19 +79,18 @@ public class Main extends Application {
 
             if (userField.getText().equals(savedUser) && passField.getText().equals(savedPass)) {
                 // Move to security questions screen if login succeeds
-                showSecurityQuestions(stage, userId, profession);
+                showSecurityQuestions(stage, userId, profession, savedUser);
             } else {
                 statusLabel.setText("Invalid username or password.");
             }
         });
 
         stage.setScene(loginScene);
-        // stage.setFullScreen(true);
         stage.show();
     }
 
     //      SECURITY QUESTIONS SCREEN
-    private void showSecurityQuestions(Stage stage, String userId, String profession) {
+    private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
         VBox questionLayout = new VBox(10);
         questionLayout.setPadding(new Insets(20));
 
@@ -106,7 +104,7 @@ public class Main extends Application {
         Label q3Label = new Label("Question 3: What is your pet's name?");
         TextField q3Field = new TextField();
 
-        Button verifyBtn = new Button("Verify Answers");
+        Button verifyBtn = new Button("VERIFY");
         Label resultLabel = new Label();
 
         verifyBtn.setOnAction(e -> {
@@ -119,7 +117,9 @@ public class Main extends Application {
             boolean a3Matches = q3Field.getText().equalsIgnoreCase(answerData.get("Answer_3"));
 
             if (idMatches && a1Matches && a2Matches && a3Matches) {
-                resultLabel.setText("Access Granted! All answers verified.");
+                ForumScreen forum = new ForumScreen(stage, username);
+
+                forum.Show_Forum();
             } else {
                 resultLabel.setText("One or more answers are incorrect.");
             }

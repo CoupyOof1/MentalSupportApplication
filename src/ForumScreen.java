@@ -1,0 +1,488 @@
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.*;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+
+public class ForumScreen {
+
+    private Stage stage;
+    private String username;
+
+    private VBox postsContainer;
+
+    public ForumScreen(Stage stage, String username) {
+        this.stage = stage;
+        this.username = username;
+    }
+
+    // DISPLAY FORUM
+    public void Show_Forum() {
+
+        VBox forumLayout = new VBox(15);
+        forumLayout.setPadding(new Insets(20));
+
+        // Forum title
+        Label titleLabel = new Label("MyForum");
+
+        titleLabel.setStyle(
+                "-fx-font-size: 26px;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        Label welcomeLabel = new Label(
+                "Welcome, " + username + "!"
+        );
+
+        // CREATE POST BUTTON
+        Button createPostBtn = new Button("+ Create Post");
+
+        createPostBtn.setStyle(
+                "-fx-background-color: #3478D4;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        createPostBtn.setOnAction(e -> showCreatePost());
+
+        // Top right layout
+        HBox topBar = new HBox(10);
+
+        topBar.setAlignment(Pos.CENTER_LEFT);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        topBar.getChildren().addAll(
+                titleLabel,
+                spacer,
+                createPostBtn
+        );
+
+        // Posts heading
+        Label postsHeading = new Label("Recent Posts");
+
+        postsHeading.setStyle(
+                "-fx-font-size: 18px;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        // Container for posts
+        postsContainer = new VBox(15);
+
+        loadPosts();
+
+        // Scroll pane
+        ScrollPane scrollPane = new ScrollPane(postsContainer);
+
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefHeight(400);
+
+        forumLayout.getChildren().addAll(
+                topBar,
+                welcomeLabel,
+                postsHeading,
+                scrollPane
+        );
+
+        Scene forumScene = new Scene(forumLayout, 800, 500);
+
+        stage.setScene(forumScene);
+    }
+
+    //      LOAD POSTS FROM CSV
+    private void loadPosts() {
+        postsContainer.getChildren().clear();
+
+        Path path = Paths.get("src/post.csv");
+
+        try {
+
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+
+                String[] parts = lines.get(i).split(",", 5);
+
+                if (parts.length == 5) {
+
+                    String postUsername = parts[0].trim();
+                    String category = parts[1].trim();
+                    String title = parts[2].trim();
+                    String post = parts[3].trim();
+                    String time = parts[4].trim();
+
+                    // Individual post layout
+                    VBox postBox = new VBox(8);
+
+                    postBox.setPadding(new Insets(15));
+
+                    postBox.setStyle(
+                            "-fx-background-color: #eeeeee;" +
+                                    "-fx-background-radius: 10;"
+                    );
+
+                    // Category
+                    Label categoryLabel =
+                            new Label(category);
+
+                    categoryLabel.setStyle(
+                            "-fx-font-size: 11px;" +
+                                    "-fx-text-fill: #3478D4;" +
+                                    "-fx-font-weight: bold;"
+                    );
+
+                    // Post title (main heading)
+                    Label titleLabel =
+                            new Label(title);
+
+                    titleLabel.setStyle(
+                            "-fx-font-size: 20px;" +
+                                    "-fx-font-weight: bold;"
+                    );
+
+                    titleLabel.setWrapText(true);
+
+                    // Username
+                    Label usernameLabel =
+                            new Label("Posted by " + postUsername);
+
+                    usernameLabel.setStyle(
+                            "-fx-font-size: 12px;" +
+                                    "-fx-text-fill: grey;"
+                    );
+
+                    // Post preview
+                    String preview;
+                    if (post.length() > 150) {
+
+                        preview = post.substring(0, 150) + "...";
+
+                    } else {
+
+                        preview = post;
+                    }
+                    Label postLabel = new Label(preview);
+                    postLabel.setWrapText(true);
+
+                    // Time
+                    Label timeLabel =
+                            new Label("Posted at: " + time);
+
+                    timeLabel.setStyle(
+                            "-fx-font-size: 11px;" +
+                                    "-fx-text-fill: grey;"
+                    );
+
+                    // Add everything to post
+                    postBox.getChildren().addAll(
+                            categoryLabel,
+                            titleLabel,
+                            usernameLabel,
+                            postLabel,
+                            timeLabel
+                    );
+
+                    // Make post clickable
+                    postBox.setOnMouseClicked(e -> {
+
+                        showFullPost(
+                                postUsername,
+                                category,
+                                title,
+                                post,
+                                time
+                        );
+
+                    });
+
+                    // Change cursor to indicate clickable post
+                    postBox.setStyle(
+                            "-fx-background-color: #eeeeee;" +
+                                    "-fx-background-radius: 10;" +
+                                    "-fx-cursor: hand;"
+                    );
+
+                    postsContainer.getChildren().add(postBox);
+                }
+            }
+
+        } catch (IOException e) {
+
+            postsContainer.getChildren().add(
+                    new Label("Could not load posts.")
+            );
+
+            e.printStackTrace();
+        }
+    }
+
+
+
+    // CREATE POST FORM
+    private void showCreatePost() {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+
+        dialog.setTitle("Create a Post");
+
+        dialog.setHeaderText(
+                "Share something with the community!"
+        );
+
+        //      [CATEGORY]
+        Label categoryLabel = new Label("Select a category:");
+        ComboBox<String> categoryBox = new ComboBox<>();
+        categoryBox.getItems().addAll(
+                "Technology",
+                "Gaming",
+                "General",
+                "Sports"
+        );
+        categoryBox.setPromptText("Choose a category");
+
+        //      [POST: TITLE]
+        Label titleLabel = new Label("Enter a title:");
+        TextField titleField = new TextField();
+        titleField.setPromptText("Give your post a title");
+
+        // Post text area
+        Label postLabel = new Label("Write your post:");
+
+        TextArea postField = new TextArea();
+
+        postField.setPromptText("What's on your mind?");
+
+        postField.setWrapText(true);
+
+        postField.setPrefRowCount(5);
+
+        // Form layout
+        VBox formLayout = new VBox(10);
+
+        formLayout.setPadding(new Insets(15));
+
+        formLayout.getChildren().addAll(
+                categoryLabel,
+                categoryBox,
+                titleLabel,
+                titleField,
+                postLabel,
+                postField
+        );
+
+        dialog.getDialogPane().setContent(formLayout);
+
+        // Dialog buttons
+        ButtonType publishButton = new ButtonType(
+                "Publish",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        ButtonType cancelButton = new ButtonType(
+                "Cancel",
+                ButtonBar.ButtonData.CANCEL_CLOSE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                publishButton,
+                cancelButton
+        );
+
+        Optional<ButtonType> result = dialog.showAndWait();
+
+        if (result.isPresent() && result.get() == publishButton) {
+            String category = categoryBox.getValue();
+            String post = postField.getText().trim();
+            String title = titleField.getText().trim();
+
+            // Check inputs
+            if (category == null || title.isEmpty() || post.isEmpty()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+
+                alert.setTitle("Missing Information");
+                alert.setHeaderText("Post not published");
+                alert.setContentText("Please select a category/enter title and write a post.");
+                alert.showAndWait();
+
+                return;
+            }
+
+            // Get current time
+            String time = LocalTime.now().format(
+                    DateTimeFormatter.ofPattern("HH:mm")
+            );
+
+            // Save post
+            savePost(category, title, post, time);
+        }
+    }
+
+
+
+    // SAVE POST TO CSV
+    private void savePost(
+            String category,
+            String title,
+            String post,
+            String time) {
+
+        Path path = Paths.get("src/post.csv");
+
+        try {
+
+            // Create CSV if it does not exist
+            if (Files.notExists(path)) {
+
+                Files.writeString(
+                        path,
+                        "Username,Category,Title,Post,Time" +
+                                System.lineSeparator(),
+                        StandardOpenOption.CREATE
+                );
+            }
+
+            // Clean title
+            title = title.replace(",", ";")
+                    .replace("\n", " ")
+                    .replace("\r", " ");
+
+            // Clean post
+            post = post.replace(",", ";")
+                    .replace("\n", " ")
+                    .replace("\r", " ");
+
+            // Create CSV line
+            String line = username + "," +
+                    category + "," +
+                    title + "," +
+                    post + "," +
+                    time;
+
+            // Append new post
+            try (BufferedWriter writer =
+                         Files.newBufferedWriter(
+                                 path,
+                                 StandardOpenOption.CREATE,
+                                 StandardOpenOption.APPEND)) {
+
+                // Ensure the previous post ends on a new line
+                if (Files.size(path) > 0) {
+
+                    byte lastByte = Files.readAllBytes(path)[
+                            (int) Files.size(path) - 1
+                            ];
+
+                    if (lastByte != '\n' && lastByte != '\r') {
+                        writer.newLine();
+                    }
+                }
+
+                writer.write(line);
+                writer.newLine();
+            }
+
+            // Refresh forum
+            loadPosts();
+
+            Alert successAlert = new Alert(
+                    Alert.AlertType.INFORMATION
+            );
+
+            successAlert.setTitle("Post Published");
+            successAlert.setHeaderText("Success!");
+
+            successAlert.setContentText(
+                    "Your post has been published successfully."
+            );
+
+            successAlert.showAndWait();
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            Alert errorAlert = new Alert(
+                    Alert.AlertType.ERROR
+            );
+
+            errorAlert.setContentText(
+                    "There was a problem saving your post."
+            );
+
+            errorAlert.showAndWait();
+        }
+    }
+
+    //      DISPLAYING FULL POST
+    private void showFullPost(
+            String postUsername,
+            String category,
+            String title,
+            String post,
+            String time
+    ) {
+        //      [DIALOG]
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(title);
+
+        //      [POST INFORMATION]
+        VBox postLayout = new VBox(12);
+        postLayout.setPadding(new Insets(15));
+
+        //      <POST: CATEGORY>
+        Label categoryLabel = new Label(category);
+        categoryLabel.setStyle(
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: #3478D4;" +
+                "-fx-font-weight: bold;"
+        );
+
+        //      <POST: USERNAME>
+        Label usernameLabel = new Label("Posted by "+postUsername);
+        usernameLabel.setStyle(
+                "-fx-font-size: 12px;" +
+                "-fx-text-fill: grey;"
+        );
+
+        //      <POST: FULL CONTENT>
+        Label postLabel = new Label(post);
+        postLabel.setWrapText(true);
+        postLabel.setStyle("-fx-font-size: 14px;");
+
+        //      <POST: POSTING TIME>
+        Label timeLabel = new Label("Posted at: "+time);
+        timeLabel.setStyle(
+                "-fx-font-size: 11px;" +
+                        "-fx-text-fill: grey;"
+        );
+
+        //      <FETCHING ALL INFORMATION>
+        postLayout.getChildren().addAll(
+                categoryLabel,
+                usernameLabel,
+                postLabel,
+                timeLabel
+        );
+
+        //      <SCROLL PANE>
+        ScrollPane scrollPane = new ScrollPane(postLayout);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefHeight(300);
+        scrollPane.setPrefWidth(450);
+
+        //      <DIALOG>
+        dialog.getDialogPane().setContent(scrollPane);
+        dialog.getDialogPane().getButtonTypes().add(new ButtonType("Close", ButtonBar.ButtonData.CANCEL_CLOSE));
+        dialog.showAndWait();
+    }
+}
