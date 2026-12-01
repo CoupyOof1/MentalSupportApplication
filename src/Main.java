@@ -117,7 +117,7 @@ public class Main extends Application {
             boolean a3Matches = q3Field.getText().equalsIgnoreCase(answerData.get("Answer_3"));
 
             if (idMatches && a1Matches && a2Matches && a3Matches) {
-                ForumScreen forum = new ForumScreen(stage, username);
+                ForumScreen forum = new ForumScreen(stage,userId,username);
 
                 forum.Show_Forum();
             } else {

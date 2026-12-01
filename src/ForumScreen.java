@@ -16,17 +16,18 @@ public class ForumScreen {
 
     private Stage stage;
     private String username;
+    private String userID;
 
     private VBox postsContainer;
 
-    public ForumScreen(Stage stage, String username) {
+    public ForumScreen(Stage stage, String userID, String username) {
         this.stage = stage;
+        this.userID = userID;
         this.username = username;
     }
 
     // DISPLAY FORUM
     public void Show_Forum() {
-
         VBox forumLayout = new VBox(15);
         forumLayout.setPadding(new Insets(20));
 
@@ -110,15 +111,16 @@ public class ForumScreen {
 
             for (int i = 1; i < lines.size(); i++) {
 
-                String[] parts = lines.get(i).split(",", 5);
+                String[] parts = lines.get(i).split(",", 7);
 
-                if (parts.length == 5) {
-
-                    String postUsername = parts[0].trim();
-                    String category = parts[1].trim();
-                    String title = parts[2].trim();
-                    String post = parts[3].trim();
-                    String time = parts[4].trim();
+                if (parts.length == 7) {
+                    String postID = parts[0].trim();
+                    String postUserId = parts[1].trim();
+                    String postUsername = parts[2].trim();
+                    String category = parts[3].trim();
+                    String title = parts[4].trim();
+                    String post = parts[5].trim();
+                    String time = parts[6].trim();
 
                     // Individual post layout
                     VBox postBox = new VBox(8);
@@ -152,13 +154,8 @@ public class ForumScreen {
                     titleLabel.setWrapText(true);
 
                     // Username
-                    Label usernameLabel =
-                            new Label("Posted by " + postUsername);
-
-                    usernameLabel.setStyle(
-                            "-fx-font-size: 12px;" +
-                                    "-fx-text-fill: grey;"
-                    );
+                    Label usernameLabel = new Label("Posted by " + postUsername);
+                    usernameLabel.setStyle("-fx-font-size: 12px;"+"-fx-text-fill: grey;");
 
                     // Post preview
                     String preview;
@@ -225,27 +222,64 @@ public class ForumScreen {
         }
     }
 
+    //      GENERATING UNIQUE POST ID
+    private String generatePostID() {
+        Path path = Paths.get("src/post.csv");
+        int nextID = 1;
 
+        try {
+            if (Files.exists(path)) {
+                List<String> lines = Files.readAllLines(path);
 
-    // CREATE POST FORM
+                for (int i = 1; i < lines.size(); i++) {
+                    String[] parts = lines.get(i).split(",", 2);
+
+                    if (parts.length > 0 && parts[0].trim().startsWith("P")) {
+                        int currentID = Integer.parseInt(
+                                parts[0].trim().substring(1)
+                        );
+                        if (currentID >= nextID) {
+                            nextID = currentID + 1;
+                        }
+                    }
+                }
+            }
+        } catch (IOException | NumberFormatException e) {
+            e.printStackTrace();
+        }
+
+        return String.format("P%03d", nextID);
+    }
+
+    //      CREATE POST FORM
     private void showCreatePost() {
 
         Dialog<ButtonType> dialog = new Dialog<>();
-
         dialog.setTitle("Create a Post");
-
-        dialog.setHeaderText(
-                "Share something with the community!"
-        );
+        dialog.setHeaderText("Share something with the community!");
 
         //      [CATEGORY]
         Label categoryLabel = new Label("Select a category:");
         ComboBox<String> categoryBox = new ComboBox<>();
         categoryBox.getItems().addAll(
-                "Technology",
-                "Gaming",
-                "General",
-                "Sports"
+                "Anxiety & Panic",
+                "Depression & Low Mood",
+                "Trauma & PTSD",
+                "Neurodivergence",
+                "OCD & Intrusive Thoughts",
+                "Bipolar & Mood Swings",
+                "Eating & Body Image",
+                "Addiction & Sobriety",
+                "Grief & Loss",
+                "Work, Study & Burnout",
+                "Relationships & Family",
+                "Chronic Illness & Pain",
+                "Parenting & Caregiving",
+                "LGBTQ+ & Identity",
+                "Small Wins & Milestones",
+                "Coping Tools & Routines",
+                "Therapy & Medication Chat",
+                "Creative Outlets & Distractions"
         );
         categoryBox.setPromptText("Choose a category");
 
@@ -256,20 +290,15 @@ public class ForumScreen {
 
         // Post text area
         Label postLabel = new Label("Write your post:");
-
         TextArea postField = new TextArea();
 
         postField.setPromptText("What's on your mind?");
-
         postField.setWrapText(true);
-
         postField.setPrefRowCount(5);
 
         // Form layout
         VBox formLayout = new VBox(10);
-
         formLayout.setPadding(new Insets(15));
-
         formLayout.getChildren().addAll(
                 categoryLabel,
                 categoryBox,
@@ -328,7 +357,7 @@ public class ForumScreen {
 
 
 
-    // SAVE POST TO CSV
+    //      SAVE POST TO CSV
     private void savePost(
             String category,
             String title,
@@ -336,15 +365,15 @@ public class ForumScreen {
             String time) {
 
         Path path = Paths.get("src/post.csv");
+        String postID = generatePostID();
 
         try {
 
             // Create CSV if it does not exist
             if (Files.notExists(path)) {
-
                 Files.writeString(
                         path,
-                        "Username,Category,Title,Post,Time" +
+                        "PostID,UserID,Username,Category,Title,Post,Time" +
                                 System.lineSeparator(),
                         StandardOpenOption.CREATE
                 );
@@ -361,7 +390,9 @@ public class ForumScreen {
                     .replace("\r", " ");
 
             // Create CSV line
-            String line = username + "," +
+            String line = postID + "," +
+                    userID + "," +
+                    username + "," +
                     category + "," +
                     title + "," +
                     post + "," +
