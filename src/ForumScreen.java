@@ -102,7 +102,6 @@ public class ForumScreen {
     //      LOAD POSTS FROM CSV
     private void loadPosts() {
         postsContainer.getChildren().clear();
-
         Path path = Paths.get("src/post.csv");
 
         try {
@@ -170,6 +169,28 @@ public class ForumScreen {
                     Label postLabel = new Label(preview);
                     postLabel.setWrapText(true);
 
+                    // FIRST COMMENT PREVIEW
+                    String firstComment = getFirstComment(postID);
+
+                    Label commentPreview;
+
+                    if (firstComment != null) {
+
+                        commentPreview = new Label("💬 " + firstComment);
+
+                    } else {
+
+                        commentPreview = new Label("💬 No comments yet.");
+
+                    }
+
+                    commentPreview.setWrapText(true);
+                    commentPreview.setStyle(
+                            "-fx-font-size: 12px;" +
+                                    "-fx-text-fill: #666666;" +
+                                    "-fx-padding: 5 0 0 0;"
+                    );
+
                     // Time
                     Label timeLabel =
                             new Label("Posted at: " + time);
@@ -185,6 +206,7 @@ public class ForumScreen {
                             titleLabel,
                             usernameLabel,
                             postLabel,
+                            commentPreview,
                             timeLabel
                     );
 
@@ -192,6 +214,7 @@ public class ForumScreen {
                     postBox.setOnMouseClicked(e -> {
 
                         showFullPost(
+                                postID,
                                 postUsername,
                                 category,
                                 title,
@@ -220,6 +243,100 @@ public class ForumScreen {
 
             e.printStackTrace();
         }
+    }
+
+    //      LOAD COMMENTS
+    private VBox loadComments(String postID) {
+
+        VBox commentsContainer = new VBox(10);
+        Path path = Paths.get("src/comment.csv");
+
+        if (Files.notExists(path)) {return commentsContainer;}
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = lines.get(i).split(",", 6);
+
+                if (parts.length == 6) {
+                    String commentID = parts[0].trim();
+                    String commentPostID = parts[1].trim();
+                    String commentUserID = parts[2].trim();
+                    String commentUsername = parts[3].trim();
+                    String comment = parts[4].trim();
+                    String time = parts[5].trim();
+
+                    // Match comments to the correct post
+                    if (commentPostID.equalsIgnoreCase(postID.trim())) {
+                        VBox commentBox = new VBox(5);
+                        commentBox.setPadding(new Insets(10));
+
+                        commentBox.setStyle("-fx-background-color: #f4f4f4;" + "-fx-background-radius: 8;");
+
+                        Label usernameLabel = new Label(commentUsername);
+                        usernameLabel.setStyle("-fx-font-weight: bold;");
+
+                        Label commentLabel = new Label(comment);
+                        commentLabel.setWrapText(true);
+                        Label timeLabel = new Label("Posted at: " + time);
+
+                        timeLabel.setStyle(
+                                "-fx-font-size: 11px;" +
+                                        "-fx-text-fill: grey;"
+                        );
+
+                        commentBox.getChildren().addAll(
+                                usernameLabel,
+                                commentLabel,
+                                timeLabel
+                        );
+
+                        commentsContainer.getChildren().add(commentBox);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return commentsContainer;
+    }
+
+    //      PREVIEW COMMENT FOR PREVIEW POST
+    private String getFirstComment(String postID) {
+        Path path = Paths.get("src/comment.csv");
+        if (Files.notExists(path)) {return null;}
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = lines.get(i).split(",", 6);
+
+                if (parts.length == 6) {
+                    String commentPostID = parts[1].trim();
+
+                    if (commentPostID.equalsIgnoreCase(postID.trim())) {
+                        String commentUsername = parts[3].trim();
+                        String comment = parts[4].trim();
+
+                        // Limit comment preview to 100 characters
+                        String preview;
+                        if (comment.length() > 100) {
+                            preview = comment.substring(0, 100) + "...";
+                        } else {
+                            preview = comment;
+                        }
+
+                        return commentUsername + ": " + preview;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return null;
     }
 
     //      GENERATING UNIQUE POST ID
@@ -251,9 +368,37 @@ public class ForumScreen {
         return String.format("P%03d", nextID);
     }
 
+    //      GENERATING UNIQUE ID FOR COMMENTS
+    private String generateCommentID() {
+        Path path = Paths.get("src/comment.csv");
+        int nextID = 1;
+
+        try {
+            if (Files.exists(path)) {
+                List<String> lines = Files.readAllLines(path);
+                for (int i = 1; i < lines.size(); i++) {
+
+                    String[] parts = lines.get(i).split(",", 2);
+
+                    if (parts.length > 0 &&
+                            parts[0].trim().startsWith("C")) {
+                        int currentID = Integer.parseInt(
+                                parts[0].trim().substring(1)
+                        );
+                        if (currentID >= nextID) {
+                            nextID = currentID + 1;
+                        }
+                    }
+                }
+            }
+        } catch (IOException | NumberFormatException e) {
+            e.printStackTrace();
+        }
+        return String.format("C%03d", nextID);
+    }
+
     //      CREATE POST FORM
     private void showCreatePost() {
-
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Create a Post");
         dialog.setHeaderText("Share something with the community!");
@@ -355,8 +500,6 @@ public class ForumScreen {
         }
     }
 
-
-
     //      SAVE POST TO CSV
     private void savePost(
             String category,
@@ -453,8 +596,73 @@ public class ForumScreen {
         }
     }
 
+    //      SAVING COMMENTS
+    private void saveComment(String postID, String comment) {
+        Path path = Paths.get("src/comment.csv");
+        String commentID = generateCommentID();
+        String time = LocalTime.now().format(
+                DateTimeFormatter.ofPattern("HH:mm")
+        );
+
+        try {
+            // CREATE CSV IF IT DOES NOT EXIST
+            if (Files.notExists(path)) {
+
+                Files.writeString(
+                        path,
+                        "CommentID,PostID,UserID,Username,Comment,Time"
+                                + System.lineSeparator(),
+                        StandardOpenOption.CREATE
+                );
+            }
+
+            // CLEAN COMMENT
+            comment = comment.replace(",", ";")
+                    .replace("\n", " ")
+                    .replace("\r", " ");
+
+            // CREATE CSV LINE
+            String line = commentID + "," +
+                    postID + "," +
+                    userID + "," +
+                    username + "," +
+                    comment + "," +
+                    time;
+
+            // APPEND COMMENT
+            try (BufferedWriter writer =
+                         Files.newBufferedWriter(
+                                 path,
+                                 StandardOpenOption.CREATE,
+                                 StandardOpenOption.APPEND
+                         )) {
+
+                // CHECK IF PREVIOUS LINE ENDS CORRECTLY
+                if (Files.size(path) > 0) {
+                    byte lastByte = Files.readAllBytes(path)[
+                            (int) Files.size(path) - 1
+                            ];
+
+                    if (lastByte != '\n' && lastByte != '\r') {
+                        writer.newLine();
+                    }
+                }
+
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("Could not save comment.");
+            alert.showAndWait();
+        }
+    }
+
     //      DISPLAYING FULL POST
     private void showFullPost(
+            String postID,
             String postUsername,
             String category,
             String title,
@@ -494,15 +702,64 @@ public class ForumScreen {
         Label timeLabel = new Label("Posted at: "+time);
         timeLabel.setStyle(
                 "-fx-font-size: 11px;" +
-                        "-fx-text-fill: grey;"
+                "-fx-text-fill: grey;"
         );
 
-        //      <FETCHING ALL INFORMATION>
+        //      <COMMENTS: HEADING>
+        Label commentsHeading = new Label("Comments");
+        commentsHeading.setStyle(
+                "-fx-font-size: 18px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        //      <COMMENTS: LOADING EXISTING COMMENTS>
+        VBox commentsContainer = loadComments(postID);
+
+        //      <COMMENT: INPUT>
+        TextArea commentField = new TextArea();
+        commentField.setPromptText("Write a comment...");
+        commentField.setWrapText(true);
+        commentField.setPrefRowCount(3);
+
+        //      <COMMENT: SUBMIT BUTTON>
+        Button commentButton = new Button("Post");
+        commentButton.setStyle(
+            "-fx-background-color: #3478D4;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-weight: bold;"
+        );
+
+        commentButton.setOnAction(e -> {
+            String comment = commentField.getText().trim();
+
+            if (comment.isEmpty()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setContentText("Please write a comment first.");
+                alert.showAndWait();
+                return;
+            }
+
+            // SAVE COMMENT WITH THIS POST ID
+            saveComment(postID, comment);
+
+            // Clear comment field
+            commentField.clear();
+
+            // Refresh comments
+            commentsContainer.getChildren().setAll(loadComments(postID).getChildren());
+        });
+
+        //      <ADDING ALL INFORMATION>
         postLayout.getChildren().addAll(
                 categoryLabel,
                 usernameLabel,
                 postLabel,
-                timeLabel
+                timeLabel,
+                new Separator(),
+                commentsHeading,
+                commentsContainer,
+                commentField,
+                commentButton
         );
 
         //      <SCROLL PANE>
