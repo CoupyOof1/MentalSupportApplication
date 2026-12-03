@@ -1,4 +1,3 @@
-ID, A001
-Username, Tom
-Password, 123ABC
-Profession, Admin
+ID, Username, Password, Profession
+A001, Tom, 123ABC, Admin
+A002, Sam, 12, Client

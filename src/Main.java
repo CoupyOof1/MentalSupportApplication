@@ -12,25 +12,70 @@ import java.util.List;
 import java.util.Map;
 
 public class Main extends Application {
-
     // Helper method to read vertical "Key, Value" CSVs into a Map
-    public static Map<String, String> readKeyValueCsv(String fileName) {
-        Map<String, String> data = new HashMap<>();
+
+    public static Map<String, String> readKeyValueCsv(String fileName, String username, String password) {
         Path path = Paths.get(fileName);
 
         try {
             List<String> lines = Files.readAllLines(path);
-            for (String line : lines) {
-                if (line.contains(",")) {
-                    String[] parts = line.split(",", 2);
-                    // trim() removes any accidental spaces like " Tom"
-                    data.put(parts[0].trim(), parts[1].trim());
+
+            if (lines.size() < 2) return null;
+
+            String[] headers = lines.get(0).split(",");
+
+            // LOOP THROUGH EVERY ACCOUNT
+            for (int row = 1; row < lines.size(); row++) {
+                String[] values = lines.get(row).split(",");
+                Map<String, String> data = new HashMap<>();
+
+                for (int i = 0; i < headers.length && i < values.length; i++) {
+                    data.put(headers[i].trim(), values[i].trim());
+                }
+
+                // CHECK USERNAME AND PASSWORD
+                if (username.equals(data.get("Username")) &&
+                        password.equals(data.get("Password"))) {
+                    return data;
                 }
             }
+
         } catch (IOException e) {
             e.printStackTrace();
         }
-        return data;
+
+        return null;
+    }
+
+    // FIND SECURITY ANSWERS USING USER ID
+    public static Map<String, String> findAnswers(String fileName, String userId) {
+        Path path = Paths.get(fileName);
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            if (lines.size() < 2) return null;
+
+            String[] headers = lines.get(0).split(",");
+
+            for (int row = 1; row < lines.size(); row++) {
+                String[] values = lines.get(row).split(",");
+                Map<String, String> data = new HashMap<>();
+
+                for (int i = 0; i < headers.length && i < values.length; i++) {
+                    data.put(headers[i].trim(), values[i].trim());
+                }
+
+                if (userId.equals(data.get("User_ID"))) {
+                    return data;
+                }
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return null;
     }
 
     public static void saveToCsv(String fileName, String[] rowData) {
@@ -70,16 +115,16 @@ public class Main extends Application {
 
         //      LOGIN BUTTON LOGIC
         loginBtn.setOnAction(e -> {
-            Map<String, String> userData = readKeyValueCsv("src/data.csv");
+            Map<String, String> userData = readKeyValueCsv("src/data.csv", userField.getText(), passField.getText());
 
-            String savedUser = userData.get("Username");
-            String savedPass = userData.get("Password");
-            String userId = userData.get("ID");
-            String profession = userData.get("Profession");
+            if (userData != null) {
+                String savedUser = userData.get("Username");
+                String userId = userData.get("ID");
+                String profession = userData.get("Profession");
 
-            if (userField.getText().equals(savedUser) && passField.getText().equals(savedPass)) {
-                // Move to security questions screen if login succeeds
+                // Move to security questions screen
                 showSecurityQuestions(stage, userId, profession, savedUser);
+
             } else {
                 statusLabel.setText("Invalid username or password.");
             }
@@ -108,20 +153,22 @@ public class Main extends Application {
         Label resultLabel = new Label();
 
         verifyBtn.setOnAction(e -> {
-            Map<String, String> answerData = readKeyValueCsv("src/valid_db.csv");
+            Map<String, String> answerData = findAnswers("src/valid_db.csv", userId);
 
-            // Check that the User_ID matches and all 3 answers match
-            boolean idMatches = userId.equals(answerData.get("User_ID"));
-            boolean a1Matches = q1Field.getText().equalsIgnoreCase(answerData.get("Answer_1"));
-            boolean a2Matches = q2Field.getText().equalsIgnoreCase(answerData.get("Answer_2"));
-            boolean a3Matches = q3Field.getText().equalsIgnoreCase(answerData.get("Answer_3"));
+            if (answerData != null) {
+                // CHECK ALL THREE SECURITY ANSWERS
+                boolean a1Matches = q1Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_1"));
+                boolean a2Matches = q2Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_2"));
+                boolean a3Matches = q3Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_3"));
 
-            if (idMatches && a1Matches && a2Matches && a3Matches) {
-                ForumScreen forum = new ForumScreen(stage,userId,username);
-
-                forum.Show_Forum();
+                if (a1Matches && a2Matches && a3Matches) {
+                    ForumScreen forum = new ForumScreen(stage, userId, username);
+                    forum.Show_Forum();
+                } else {
+                    resultLabel.setText("One or more answers are incorrect.");
+                }
             } else {
-                resultLabel.setText("One or more answers are incorrect.");
+                resultLabel.setText("No security answers found for this account.");
             }
         });
 
