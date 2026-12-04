@@ -13,7 +13,6 @@ import java.util.Map;
 
 public class Main extends Application {
     // Helper method to read vertical "Key, Value" CSVs into a Map
-
     public static Map<String, String> readKeyValueCsv(String fileName, String username, String password) {
         Path path = Paths.get(fileName);
 
@@ -108,9 +107,10 @@ public class Main extends Application {
         PasswordField passField = new PasswordField();
 
         Button loginBtn = new Button("Login");
+        Button registerBTN = new Button("Register");
         Label statusLabel = new Label();
 
-        loginLayout.getChildren().addAll(userLabel, userField, passLabel, passField, loginBtn, statusLabel);
+        loginLayout.getChildren().addAll(userLabel, userField, passLabel, passField, loginBtn, registerBTN, statusLabel);
         Scene loginScene = new Scene(loginLayout, 800, 500);
 
         //      LOGIN BUTTON LOGIC
@@ -124,10 +124,15 @@ public class Main extends Application {
 
                 // Move to security questions screen
                 showSecurityQuestions(stage, userId, profession, savedUser);
-
             } else {
                 statusLabel.setText("Invalid username or password.");
             }
+        });
+
+        //      REGISTER BUTTON
+        registerBTN.setOnAction(e -> {
+            Registration RegisterSCRN = new Registration(stage, "Client");
+            RegisterSCRN.Show_Screen();
         });
 
         stage.setScene(loginScene);

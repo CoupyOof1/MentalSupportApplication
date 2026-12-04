@@ -33,15 +33,9 @@ public class ForumScreen {
 
         // Forum title
         Label titleLabel = new Label("MyForum");
+        titleLabel.setStyle("-fx-font-size: 26px;" + "-fx-font-weight: bold;");
 
-        titleLabel.setStyle(
-                "-fx-font-size: 26px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        Label welcomeLabel = new Label(
-                "Welcome, " + username + "!"
-        );
+        Label welcomeLabel = new Label("Welcome, " + username + "!");
 
         // CREATE POST BUTTON
         Button createPostBtn = new Button("+ Create Post");
