@@ -1,5 +1,6 @@
-User_ID, Answer_1, Answer_2, Answer_3
-A001, Cheltenham, Transformers 3, Chandu
-A002, None, None, None
-A003, 1, 1, 1
-A004, 1, 1, 1
+User_ID,Question_ID_1,Answer_1,Question_ID_2,Answer_2,Question_ID_3,Answer_3
+A001,Q001,Cheltenham,Q002,Transformers 3,Q003,Chandu
+A002,Q005,Pizza,,,,
+A003,Q001,London,Q007,Blue,,
+A004 Q001,China,,,,
+A005,Q006,Tom,Q005,Spam,Q007,Blue

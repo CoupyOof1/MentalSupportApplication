@@ -46,7 +46,7 @@ public class Main extends Application {
         return null;
     }
 
-    // FIND SECURITY ANSWERS USING USER ID
+    //      FIND SECURITY ANSWERS USING USER ID
     public static Map<String, String> findAnswers(String fileName, String userId) {
         Path path = Paths.get(fileName);
 
@@ -91,6 +91,27 @@ public class Main extends Application {
             e.printStackTrace();
         }
     }
+
+    //      FINDING QUESTIONS TEXT
+    public static String findQuestion(String fileName, String questionID) {
+        Path path = Paths.get(fileName);
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+                String[] values = lines.get(i).split(",", 2);
+
+                if (values.length == 2 && values[0].trim().equals(questionID)) {
+                    return values[1].trim();
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
 
     @Override
     public void start(Stage stage) {
@@ -140,7 +161,7 @@ public class Main extends Application {
     }
 
     //      SECURITY QUESTIONS SCREEN
-    private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
+    /*private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
         VBox questionLayout = new VBox(10);
         questionLayout.setPadding(new Insets(20));
 
@@ -183,7 +204,125 @@ public class Main extends Application {
 
         Scene questionScene = new Scene(questionLayout, 800, 500);
         stage.setScene(questionScene);
+    }*/
+
+    // SECURITY QUESTIONS SCREEN
+    private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
+        VBox questionLayout = new VBox(10);
+        questionLayout.setPadding(new Insets(20));
+
+        Label welcomeLabel = new Label("Welcome! ID: " + userId + " (" + profession + ")");
+
+        // LOAD THE USER'S SECURITY ANSWERS
+        Map<String, String> answerData = findAnswers("src/valid_db.csv", userId);
+
+        if (answerData == null) {
+            questionLayout.getChildren().add(new Label("No security questions found for this account."));
+            stage.setScene(new Scene(questionLayout, 800, 500));
+            return;
+        }
+
+        // STORE QUESTION IDs
+        String[] questionIDs = {
+                answerData.get("Question_ID_1"),
+                answerData.get("Question_ID_2"),
+                answerData.get("Question_ID_3")
+        };
+
+        // STORE CORRECT ANSWERS
+        String[] correctAnswers = {
+                answerData.get("Answer_1"),
+                answerData.get("Answer_2"),
+                answerData.get("Answer_3")
+        };
+
+        // STORE USER INPUT FIELDS
+        TextField[] answerFields = new TextField[3];
+
+        questionLayout.getChildren().add(welcomeLabel);
+
+        // DISPLAY ONLY THE QUESTIONS SELECTED BY THE USER
+        for (int i = 0; i < 3; i++) {
+
+            if (questionIDs[i] != null &&
+                    !questionIDs[i].trim().isEmpty()) {
+
+                // FIND QUESTION TEXT USING ITS ID
+                String questionText = findQuestion(
+                        "src/question.csv",
+                        questionIDs[i]
+                );
+
+                if (questionText == null) {
+                    questionLayout.getChildren().add(new Label("Question could not be found: " + questionIDs[i]));
+                    continue;
+                }
+
+                Label questionLabel = new Label(questionText);
+                TextField answerField = new TextField();
+                answerField.setPromptText("Enter your answer");
+
+                answerFields[i] = answerField;
+                questionLayout.getChildren().addAll(
+                        questionLabel,
+                        answerField
+                );
+            }
+        }
+
+        // VERIFY BUTTON
+        Button verifyBtn = new Button("VERIFY");
+        Label resultLabel = new Label();
+
+        verifyBtn.setOnAction(e -> {
+
+            boolean allCorrect = true;
+
+            for (int i = 0; i < 3; i++) {
+
+                // IGNORE QUESTIONS THAT WERE NOT SELECTED
+                if (questionIDs[i] == null ||
+                        questionIDs[i].trim().isEmpty()) {
+                    continue;
+                }
+
+                // CHECK ANSWERS
+                if (answerFields[i] == null ||
+                        correctAnswers[i] == null ||
+                        !answerFields[i].getText().trim()
+                                .equalsIgnoreCase(correctAnswers[i].trim())) {
+
+                    allCorrect = false;
+                    break;
+                }
+            }
+
+            if (allCorrect) {
+
+                ForumScreen forum =
+                        new ForumScreen(stage, userId, username);
+
+                forum.Show_Forum();
+
+            } else {
+                resultLabel.setText(
+                        "One or more answers are incorrect."
+                );
+            }
+        });
+
+        questionLayout.getChildren().addAll(
+                verifyBtn,
+                resultLabel
+        );
+
+        Scene questionScene = new Scene(
+                questionLayout, 800, 500
+        );
+
+        stage.setScene(questionScene);
     }
+
 
     public static void main(String[] args) {
         launch(args);

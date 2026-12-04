@@ -1,5 +1,4 @@
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -7,10 +6,13 @@ import javafx.stage.Stage;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.*;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Registration {
     private Stage stage;
@@ -49,8 +51,55 @@ public class Registration {
         return String.format("A%03d", highestID+1);
     }
 
+    //      SAVING SECURITY QUESTIONS/ANSWERS
+    private void saveSecurityAnswers(String userID, String[] questionIDs, String[] answers) throws IOException {
+        Path path = Paths.get("src/valid_db.csv");
+
+        boolean newFile = !Files.exists(path) || Files.size(path) == 0;
+
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                path,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND)) {
+
+            if (newFile) {
+                writer.write(
+                        "User_ID,Question_ID_1,Answer_1," +
+                                "Question_ID_2,Answer_2," +
+                                "Question_ID_3,Answer_3"
+                );
+                writer.newLine();
+            }
+
+            String[] row = {
+                    userID,
+                    questionIDs[0], answers[0],
+                    questionIDs[1], answers[1],
+                    questionIDs[2], answers[2]
+            };
+
+            // Prevent records from joining together
+            if (!newFile) {
+                List<String> lines = Files.readAllLines(path);
+
+                if (!lines.isEmpty()) {
+                    byte[] content = Files.readAllBytes(path);
+
+                    if (content.length > 0 &&
+                            content[content.length - 1] != '\n' &&
+                            content[content.length - 1] != '\r') {
+                        writer.newLine();
+                    }
+                }
+            }
+
+            writer.write(String.join(",", row));
+            writer.newLine();
+        }
+    }
+
     //      SAVING ACCOUNTS
-    private void registerAccount(String username, String password) {
+    private String registerAccount(String username, String password) {
         Path path = Paths.get("src/data.csv");
 
         //      [CHECKING FOR DUPLICATE USERNAMES]
@@ -100,12 +149,33 @@ public class Registration {
 
                 writer.write(String.join(",", accountdata));
                 writer.newLine();
-            }
 
-            System.out.println("Account registered successfully!");
+                return userID;
+            }
+            //System.out.println("Account registered successfully!");
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage(), e);
         }
+    }
+
+    //      LOADING QUESTIONS
+    private Map<String, String>loadQuestions() {
+        Map<String, String> questions = new LinkedHashMap<>();
+
+        Path path = Paths.get("src/question.csv");
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+                String[] values = lines.get(i).split(",", 2);
+                if (values.length == 2) {questions.put(values[0].trim(), values[1].trim());}
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return questions;
     }
 
     //      DISPLAY SCREEN
@@ -128,6 +198,39 @@ public class Registration {
         Label CONPassword_lbL = new Label("Confirm Password"); // Label
         TextField CONPassword_Field = new TextField();            // Field
 
+        //       LOADING QUESTIONS DROP DOWN MENU
+        Map<String, String> questions = loadQuestions();
+
+        //      [QUESTION 1]
+        Label Q1Lbl = new Label("Choose security Question 1");
+        ComboBox<String> Q1Combo = new ComboBox<>();
+        Q1Combo.getItems().addAll(questions.values());
+        Q1Combo.setPromptText("Select question");
+
+        //      <ANSWER 1>
+        TextField A1Field = new TextField();
+        A1Field.setPromptText("Enter your answer");
+
+        //      [QUESTION 2]
+        Label Q2Lbl = new Label("Choose security Question 2");
+        ComboBox<String> Q2Combo = new ComboBox<>();
+        Q2Combo.getItems().addAll(questions.values());
+        Q2Combo.setPromptText("Select question");
+
+        //      <ANSWER 2>
+        TextField A2Field = new TextField();
+        A2Field.setPromptText("Enter your answer");
+
+        //      [QUESTION 3]
+        Label Q3Lbl = new Label("Choose security Question 2");
+        ComboBox<String> Q3Combo = new ComboBox<>();
+        Q3Combo.getItems().addAll(questions.values());
+        Q3Combo.setPromptText("Select question");
+
+        //      <ANSWER 3>
+        TextField A3Field = new TextField();
+        A3Field.setPromptText("Enter your answer");
+
         //      REGISTER BUTTON
         Button Registerbtn = new Button("CREATE");
         Label StatusLabel = new Label();
@@ -138,7 +241,7 @@ public class Registration {
             String password = Password_Field.getText();
             String confirmPassword = CONPassword_Field.getText();
 
-            // CHECK EMPTY FIELDS
+            // CHECK EMPTY ACCOUNT FIELDS
             if (username.isEmpty() ||
                     password.isEmpty() ||
                     confirmPassword.isEmpty()) {
@@ -147,23 +250,87 @@ public class Registration {
                 return;
             }
 
-            // CHECK PASSWORDS MATCH
             if (!password.equals(confirmPassword)) {
                 StatusLabel.setText("Passwords do not match!");
                 return;
             }
 
-            // SAVE ACCOUNT
-            try {
-                registerAccount(username, password);
+            // GET SELECTED QUESTIONS
+            String[] selectedQuestions = {
+                    Q1Combo.getValue(),
+                    Q2Combo.getValue(),
+                    Q3Combo.getValue()
+            };
 
-                StatusLabel.setText("Account created successfully!");
+            String[] answers = {
+                    A1Field.getText().trim(),
+                    A2Field.getText().trim(),
+                    A3Field.getText().trim()
+            };
+
+            // CHECK THAT AT LEAST ONE QUESTION IS SELECTED
+            if (selectedQuestions[0] == null && selectedQuestions[1] == null && selectedQuestions[2] == null) {
+                StatusLabel.setText("Select at least one security question.");
+                return;
+            }
+
+            // CHECK THAT SELECTED QUESTIONS HAVE ANSWERS
+            for (int i = 0; i < 3; i++) {
+                if (selectedQuestions[i] != null && answers[i].isEmpty()) {
+                    StatusLabel.setText("Please answer all selected questions.");
+                    return;
+                }
+            }
+
+            // CHECK FOR DUPLICATE QUESTIONS
+            Set<String> uniqueQuestions = new HashSet<>();
+
+            for (String question : selectedQuestions) {
+                if (question != null && !uniqueQuestions.add(question)) {
+                    StatusLabel.setText("You cannot select the same question twice.");
+                    return;
+                }
+            }
+
+            try {
+                String[] questionIDs = new String[3];
+
+                for (int i = 0; i < 3; i++) {
+                    questionIDs[i] = "";
+
+                    if (selectedQuestions[i] != null) {
+
+                        for (Map.Entry<String, String> entry : questions.entrySet()) {
+
+                            if (entry.getValue().equals(selectedQuestions[i])) {
+                                questionIDs[i] = entry.getKey();
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // CREATE ACCOUNT AND GENERATE ID
+                String userID = registerAccount(username, password);
+
+                // SAVE SECURITY QUESTIONS AND ANSWERS
+                saveSecurityAnswers(userID, questionIDs, answers);
+
+                StatusLabel.setText("Account created successfully! ID: " + userID);
 
                 Username_Field.clear();
                 Password_Field.clear();
                 CONPassword_Field.clear();
 
-            } catch (RuntimeException ex) {
+                Q1Combo.setValue(null);
+                Q2Combo.setValue(null);
+                Q3Combo.setValue(null);
+
+                A1Field.clear();
+                A2Field.clear();
+                A3Field.clear();
+
+            } catch (Exception ex) {
                 StatusLabel.setText(ex.getMessage());
             }
         });
@@ -174,9 +341,12 @@ public class Registration {
                 Username_lbL, Username_Field,
                 Password_lbL, Password_Field,
                 CONPassword_lbL, CONPassword_Field,
+                Q1Lbl, Q1Combo, A1Field,
+                Q2Lbl, Q2Combo, A2Field,
+                Q3Lbl, Q3Combo, A3Field,
                 Registerbtn,
                 StatusLabel
-        );                                                        // Adding all UI elements
+        );                                                     // Adding all UI elements
         Scene RegisterScene = new Scene(Layout, 800, 500); // Determining layout
 
         stage.setScene(RegisterScene);
