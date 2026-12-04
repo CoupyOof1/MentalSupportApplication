@@ -3,4 +3,8 @@ A001, Tom, 123ABC,Admin
 A002, Sam, 12,Client
 A003,Tommy,Password123,Client
 A004,Johnny,4,Client
+<<<<<<< HEAD
 A005,CoupMaster,123,Client
+=======
+A005,Alfie,923.1,Client
+>>>>>>> 8a44a64dc495f5e7ac9ccd8fb06a88ca779de57f
