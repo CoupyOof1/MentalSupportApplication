@@ -17,16 +17,108 @@ public class ForumScreen {
     private Stage stage;
     private String username;
     private String userID;
+    private String profession;
 
     private VBox postsContainer;
 
-    public ForumScreen(Stage stage, String userID, String username) {
+    public ForumScreen(Stage stage, String userID, String username, String profession) {
         this.stage = stage;
         this.userID = userID;
         this.username = username;
+        this.profession = profession;
     }
 
-    // DISPLAY FORUM
+    //      CHECKING MODERATOR PERMISSIONS
+    private boolean isModerator() {
+        return "Moderator".equalsIgnoreCase(profession);
+    }
+
+    //      CHECKING IF POST IS HIDDEN
+    private boolean isPostHiiden(String postID) {
+        Path path = Paths.get("");
+        return false;
+    }
+
+    //      SAVING COMMUNITY NOTE
+    private void saveCommunityNote(String postID, String note) {
+        if (!isModerator()) {return;}
+        Path path = Paths.get("src/community_notes.csv");
+
+        try {
+            boolean newFile = Files.notExists(path) || Files.size(path) == 0;
+
+            try (BufferedWriter writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+                if (newFile) {
+                    writer.write("PostID,Moderator,Note");
+                    writer.newLine();
+                }
+
+                // CLEAN NOTE
+                note = note.replace(",", ";")
+                        .replace("\n", " ")
+                        .replace("\r", " ");
+
+                String line = postID + "," +
+                        username + "," +
+                        note;
+
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    //      LOAD COMMUNITY NOTES
+    private VBox loadCommunityNotes(String postID) {
+        VBox notesContainer = new VBox(8);
+        Path path = Paths.get("src/community_notes.csv");
+
+        if (Files.notExists(path)) {
+            return notesContainer;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(path);
+
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = lines.get(i).split(",", 3);
+
+                if (parts.length == 3 && parts[0].trim().equals(postID)) {
+                    VBox noteBox = new VBox(5);
+
+                    noteBox.setPadding(new Insets(10));
+
+                    noteBox.setStyle(
+                            "-fx-background-color: #e8f1ff;" +
+                                    "-fx-background-radius: 8;" +
+                                    "-fx-border-color: #3478D4;" +
+                                    "-fx-border-radius: 8;"
+                    );
+
+                    Label heading = new Label("Community Note - Moderator: " + parts[1].trim());
+                    heading.setStyle("-fx-font-weight: bold;" + "-fx-text-fill: #3478D4;");
+                    Label noteLabel = new Label(parts[2].trim());
+
+                    noteLabel.setWrapText(true);
+
+                    noteBox.getChildren().addAll(
+                            heading,
+                            noteLabel
+                    );
+
+                    notesContainer.getChildren().add(noteBox);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return notesContainer;
+    }
+
+    //      DISPLAY FORUM
     public void Show_Forum() {
         VBox forumLayout = new VBox(15);
         forumLayout.setPadding(new Insets(20));
@@ -50,7 +142,6 @@ public class ForumScreen {
 
         // Top right layout
         HBox topBar = new HBox(10);
-
         topBar.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
@@ -163,11 +254,13 @@ public class ForumScreen {
                     Label postLabel = new Label(preview);
                     postLabel.setWrapText(true);
 
-                    // FIRST COMMENT PREVIEW
+                    //      FIRST COMMENT PREVIEW
                     String firstComment = getFirstComment(postID);
 
-                    Label commentPreview;
+                    //      COMMUNITY NOTES PREVIEW
+                    VBox communityNotesPreview = loadCommunityNotes(postID);
 
+                    Label commentPreview;
                     if (firstComment != null) {
 
                         commentPreview = new Label("💬 " + firstComment);
@@ -200,6 +293,7 @@ public class ForumScreen {
                             titleLabel,
                             usernameLabel,
                             postLabel,
+                            communityNotesPreview,
                             commentPreview,
                             timeLabel
                     );
@@ -709,6 +803,58 @@ public class ForumScreen {
         //      <COMMENTS: LOADING EXISTING COMMENTS>
         VBox commentsContainer = loadComments(postID);
 
+        //      <COMMUNITY NOTES>
+        // COMMUNITY NOTES HEADING
+        Label communityHeading = new Label("Community Notes");
+        communityHeading.setStyle(
+                "-fx-font-size: 18px;" +
+                "-fx-font-weight: bold;"
+        );
+        VBox communityNotesContainer = loadCommunityNotes(postID);
+
+        //      <MODERATOR COMMUNITY NOTE INPUT>
+        TextArea communityNoteField = new TextArea();
+        communityNoteField.setPromptText("Write a community note...");
+        communityNoteField.setWrapText(true);
+        communityNoteField.setPrefRowCount(3);
+
+        Button addNoteButton = new Button("Add Community Note");
+
+        addNoteButton.setStyle(
+                "-fx-background-color: #3478D4;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        // ADD COMMUNITY NOTE BUTTON LOGIC
+        addNoteButton.setOnAction(e -> {
+            if (!isModerator()) {return;}
+
+            String note = communityNoteField.getText().trim();
+
+            if (note.isEmpty()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setContentText("Please write a community note first.");
+                alert.showAndWait();
+
+                return;
+            }
+
+            // SAVE NOTE
+            saveCommunityNote(postID, note);
+
+            // CLEAR INPUT
+            communityNoteField.clear();
+
+            // REFRESH NOTES
+            communityNotesContainer.getChildren().setAll(loadCommunityNotes(postID).getChildren());
+
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setContentText("Community note added successfully.");
+
+            alert.showAndWait();
+        });
+
         //      <COMMENT: INPUT>
         TextArea commentField = new TextArea();
         commentField.setPromptText("Write a comment...");
@@ -744,11 +890,42 @@ public class ForumScreen {
         });
 
         //      <ADDING ALL INFORMATION>
+        /*postLayout.getChildren().addAll(
+                categoryLabel,
+                usernameLabel,
+                postLabel,
+                timeLabel,
+                new Separator(),
+                commentsHeading,
+                commentsContainer,
+                commentField,
+                commentButton
+        );*/
+        // DISPLAY POST INFORMATION
         postLayout.getChildren().addAll(
                 categoryLabel,
                 usernameLabel,
                 postLabel,
                 timeLabel,
+
+                new Separator(),
+
+                // COMMUNITY NOTES
+                communityHeading,
+                communityNotesContainer
+        );
+
+        // ONLY MODERATORS CAN ADD COMMUNITY NOTES
+        if (isModerator()) {
+
+            postLayout.getChildren().addAll(
+                    communityNoteField,
+                    addNoteButton
+            );
+        }
+
+        // COMMENTS (AVAILABLE TO EVERYONE)
+        postLayout.getChildren().addAll(
                 new Separator(),
                 commentsHeading,
                 commentsContainer,

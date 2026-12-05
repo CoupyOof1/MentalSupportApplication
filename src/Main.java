@@ -161,59 +161,13 @@ public class Main extends Application {
     }
 
     //      SECURITY QUESTIONS SCREEN
-    /*private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
-        VBox questionLayout = new VBox(10);
-        questionLayout.setPadding(new Insets(20));
-
-        Label welcomeLabel = new Label("Welcome! ID: " + userId + " (" + profession + ")");
-        Label q1Label = new Label("Question 1: What (town/city) did you spend most of your youth in?");
-        TextField q1Field = new TextField();
-
-        Label q2Label = new Label("Question 2: What is your favourite movie?");
-        TextField q2Field = new TextField();
-
-        Label q3Label = new Label("Question 3: What is your pet's name?");
-        TextField q3Field = new TextField();
-
-        Button verifyBtn = new Button("VERIFY");
-        Label resultLabel = new Label();
-
-        verifyBtn.setOnAction(e -> {
-            Map<String, String> answerData = findAnswers("src/valid_db.csv", userId);
-
-            if (answerData != null) {
-                // CHECK ALL THREE SECURITY ANSWERS
-                boolean a1Matches = q1Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_1"));
-                boolean a2Matches = q2Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_2"));
-                boolean a3Matches = q3Field.getText().trim().equalsIgnoreCase(answerData.get("Answer_3"));
-
-                if (a1Matches && a2Matches && a3Matches) {
-                    ForumScreen forum = new ForumScreen(stage, userId, username);
-                    forum.Show_Forum();
-                } else {
-                    resultLabel.setText("One or more answers are incorrect.");
-                }
-            } else {
-                resultLabel.setText("No security answers found for this account.");
-            }
-        });
-
-        questionLayout.getChildren().addAll(
-                welcomeLabel, q1Label, q1Field, q2Label, q2Field, q3Label, q3Field, verifyBtn, resultLabel
-        );
-
-        Scene questionScene = new Scene(questionLayout, 800, 500);
-        stage.setScene(questionScene);
-    }*/
-
-    // SECURITY QUESTIONS SCREEN
     private void showSecurityQuestions(Stage stage, String userId, String profession, String username) {
         VBox questionLayout = new VBox(10);
         questionLayout.setPadding(new Insets(20));
 
         Label welcomeLabel = new Label("Welcome! ID: " + userId + " (" + profession + ")");
 
-        // LOAD THE USER'S SECURITY ANSWERS
+        // LOADS THE USER'S SECURITY ANSWERS
         Map<String, String> answerData = findAnswers("src/valid_db.csv", userId);
 
         if (answerData == null) {
@@ -238,15 +192,12 @@ public class Main extends Application {
 
         // STORE USER INPUT FIELDS
         TextField[] answerFields = new TextField[3];
-
         questionLayout.getChildren().add(welcomeLabel);
 
         // DISPLAY ONLY THE QUESTIONS SELECTED BY THE USER
         for (int i = 0; i < 3; i++) {
 
-            if (questionIDs[i] != null &&
-                    !questionIDs[i].trim().isEmpty()) {
-
+            if (questionIDs[i] != null && !questionIDs[i].trim().isEmpty()) {
                 // FIND QUESTION TEXT USING ITS ID
                 String questionText = findQuestion(
                         "src/question.csv",
@@ -263,10 +214,7 @@ public class Main extends Application {
                 answerField.setPromptText("Enter your answer");
 
                 answerFields[i] = answerField;
-                questionLayout.getChildren().addAll(
-                        questionLabel,
-                        answerField
-                );
+                questionLayout.getChildren().addAll(questionLabel, answerField);
             }
         }
 
@@ -287,27 +235,17 @@ public class Main extends Application {
                 }
 
                 // CHECK ANSWERS
-                if (answerFields[i] == null ||
-                        correctAnswers[i] == null ||
-                        !answerFields[i].getText().trim()
-                                .equalsIgnoreCase(correctAnswers[i].trim())) {
-
+                if (answerFields[i] == null || correctAnswers[i] == null || !answerFields[i].getText().trim().equalsIgnoreCase(correctAnswers[i].trim())) {
                     allCorrect = false;
                     break;
                 }
             }
 
             if (allCorrect) {
-
-                ForumScreen forum =
-                        new ForumScreen(stage, userId, username);
-
+                ForumScreen forum = new ForumScreen(stage, userId, username, profession);
                 forum.Show_Forum();
-
             } else {
-                resultLabel.setText(
-                        "One or more answers are incorrect."
-                );
+                resultLabel.setText("One or more answers are incorrect.");
             }
         });
 
@@ -316,13 +254,9 @@ public class Main extends Application {
                 resultLabel
         );
 
-        Scene questionScene = new Scene(
-                questionLayout, 800, 500
-        );
-
+        Scene questionScene = new Scene(questionLayout, 800, 500);
         stage.setScene(questionScene);
     }
-
 
     public static void main(String[] args) {
         launch(args);
