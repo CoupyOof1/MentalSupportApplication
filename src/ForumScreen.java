@@ -190,11 +190,9 @@ public class ForumScreen {
         Path path = Paths.get("src/post.csv");
 
         try {
-
             List<String> lines = Files.readAllLines(path);
 
             for (int i = 1; i < lines.size(); i++) {
-
                 String[] parts = lines.get(i).split(",", 7);
 
                 if (parts.length == 7) {
@@ -208,17 +206,14 @@ public class ForumScreen {
 
                     // Individual post layout
                     VBox postBox = new VBox(8);
-
                     postBox.setPadding(new Insets(15));
-
                     postBox.setStyle(
                             "-fx-background-color: #eeeeee;" +
                                     "-fx-background-radius: 10;"
                     );
 
                     // Category
-                    Label categoryLabel =
-                            new Label(category);
+                    Label categoryLabel = new Label(category);
 
                     categoryLabel.setStyle(
                             "-fx-font-size: 11px;" +
@@ -227,8 +222,7 @@ public class ForumScreen {
                     );
 
                     // Post title (main heading)
-                    Label titleLabel =
-                            new Label(title);
+                    Label titleLabel = new Label(title);
 
                     titleLabel.setStyle(
                             "-fx-font-size: 20px;" +
@@ -244,11 +238,8 @@ public class ForumScreen {
                     // Post preview
                     String preview;
                     if (post.length() > 150) {
-
                         preview = post.substring(0, 150) + "...";
-
                     } else {
-
                         preview = post;
                     }
                     Label postLabel = new Label(preview);
@@ -262,29 +253,24 @@ public class ForumScreen {
 
                     Label commentPreview;
                     if (firstComment != null) {
-
                         commentPreview = new Label("💬 " + firstComment);
-
                     } else {
-
                         commentPreview = new Label("💬 No comments yet.");
-
                     }
 
                     commentPreview.setWrapText(true);
                     commentPreview.setStyle(
                             "-fx-font-size: 12px;" +
-                                    "-fx-text-fill: #666666;" +
-                                    "-fx-padding: 5 0 0 0;"
+                            "-fx-text-fill: #666666;" +
+                            "-fx-padding: 5 0 0 0;"
                     );
 
                     // Time
-                    Label timeLabel =
-                            new Label("Posted at: " + time);
+                    Label timeLabel = new Label("Posted at: " + time);
 
                     timeLabel.setStyle(
                             "-fx-font-size: 11px;" +
-                                    "-fx-text-fill: grey;"
+                            "-fx-text-fill: grey;"
                     );
 
                     // Add everything to post
@@ -315,8 +301,8 @@ public class ForumScreen {
                     // Change cursor to indicate clickable post
                     postBox.setStyle(
                             "-fx-background-color: #eeeeee;" +
-                                    "-fx-background-radius: 10;" +
-                                    "-fx-cursor: hand;"
+                            "-fx-background-radius: 10;" +
+                            "-fx-cursor: hand;"
                     );
 
                     postsContainer.getChildren().add(postBox);
@@ -324,10 +310,7 @@ public class ForumScreen {
             }
 
         } catch (IOException e) {
-
-            postsContainer.getChildren().add(
-                    new Label("Could not load posts.")
-            );
+            postsContainer.getChildren().add(new Label("Could not load posts."));
 
             e.printStackTrace();
         }
@@ -335,7 +318,6 @@ public class ForumScreen {
 
     //      LOAD COMMENTS
     private VBox loadComments(String postID) {
-
         VBox commentsContainer = new VBox(10);
         Path path = Paths.get("src/comment.csv");
 
